@@ -80,14 +80,8 @@ public class RecuperacionContrasenaServiceImplement implements IRecuperacionCont
         }
     }
 
-    @Override
-    @Transactional
-    public Resultado restablecer(String correo, String codigo, String contrasenaNueva) {
-        if (contrasenaNueva == null || contrasenaNueva.length() < 6) return Resultado.CONTRASENA_CORTA;
-        Optional<Usuario> cuenta = cuentaActiva(correo);
-        if (cuenta.isEmpty() || codigo == null) return Resultado.CODIGO_INVALIDO;
-        Usuario usuario = cuenta.get();
-
+    // Busca el código vigente de la cuenta y lo compara; un intento fallido suma 1 (al 5.º el código deja de servir)
+    private Resultado comprobar(Usuario usuario, String codigo) {
         Optional<RecuperacionContrasena> vigente =
                 recuperacionRepository.findTopByUsuario_IdUsuarioAndUsadoFalseOrderByIdRecuperacionDesc(usuario.getIdUsuario());
         if (vigente.isEmpty() || vigente.get().getExpiraEn().isBefore(LocalDateTime.now())
@@ -101,6 +95,29 @@ public class RecuperacionContrasenaServiceImplement implements IRecuperacionCont
             recuperacionRepository.save(recuperacion);
             return Resultado.CODIGO_INCORRECTO;
         }
+        return Resultado.CODIGO_VALIDO;
+    }
+
+    @Override
+    @Transactional
+    public Resultado verificar(String correo, String codigo) {
+        Optional<Usuario> cuenta = cuentaActiva(correo);
+        if (cuenta.isEmpty() || codigo == null) return Resultado.CODIGO_INVALIDO;
+        return comprobar(cuenta.get(), codigo);
+    }
+
+    @Override
+    @Transactional
+    public Resultado restablecer(String correo, String codigo, String contrasenaNueva) {
+        if (contrasenaNueva == null || contrasenaNueva.length() < 6) return Resultado.CONTRASENA_CORTA;
+        Optional<Usuario> cuenta = cuentaActiva(correo);
+        if (cuenta.isEmpty() || codigo == null) return Resultado.CODIGO_INVALIDO;
+        Usuario usuario = cuenta.get();
+        Resultado resultado = comprobar(usuario, codigo);
+        if (resultado != Resultado.CODIGO_VALIDO) return resultado;
+
+        RecuperacionContrasena recuperacion = recuperacionRepository
+                .findTopByUsuario_IdUsuarioAndUsadoFalseOrderByIdRecuperacionDesc(usuario.getIdUsuario()).orElseThrow();
         recuperacion.setUsado(true);
         recuperacionRepository.save(recuperacion);
         usuario.setContrasenaUsuario(passwordEncoder.encode(contrasenaNueva));

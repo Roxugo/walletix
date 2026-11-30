@@ -70,6 +70,11 @@ class RecuperacionContrasenaTests {
                 .content("{\"correo\":\"" + correo + "\",\"codigo\":\"" + codigo + "\",\"contrasenaNueva\":\"" + nueva + "\"}"));
     }
 
+    private ResultActions verificar(String correo, String codigo) throws Exception {
+        return mockMvc.perform(post("/recuperar-contrasena/verificar").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"" + correo + "\",\"codigo\":\"" + codigo + "\"}"));
+    }
+
     // Código de 6 dígitos que llegó en el último correo enviado a esa dirección
     private String codigoEnviadoA(String correo) {
         ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
@@ -172,5 +177,33 @@ class RecuperacionContrasenaTests {
         confirmar(correo, codigo, "123").andExpect(status().isBadRequest());
         // El código sigue sirviendo con una contraseña válida
         confirmar(correo, codigo, "NuevaClave456").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Verificar el código no lo gasta: después sirve para cambiar la contraseña")
+    void verificarNoGastaElCodigo() throws Exception {
+        String correo = api.registrarUsuario();
+        solicitar(correo).andExpect(status().isOk());
+        String codigo = codigoEnviadoA(correo);
+
+        verificar(correo, otroCodigo(codigo)).andExpect(status().isBadRequest());
+        verificar(correo, codigo).andExpect(status().isOk());
+        api.intentarLogin(correo, ApiPruebas.CONTRASENA).andExpect(status().isOk()); // verificar no cambia nada
+        confirmar(correo, codigo, "NuevaClave456").andExpect(status().isOk());
+        api.intentarLogin(correo, "NuevaClave456").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Los intentos fallidos al verificar cuentan para el límite de 5")
+    void verificarCuentaIntentos() throws Exception {
+        String correo = api.registrarUsuario();
+        solicitar(correo).andExpect(status().isOk());
+        String codigo = codigoEnviadoA(correo);
+
+        for (int i = 0; i < 5; i++) {
+            verificar(correo, otroCodigo(codigo)).andExpect(status().isBadRequest());
+        }
+        verificar(correo, codigo).andExpect(status().isBadRequest());
+        confirmar(correo, codigo, "NuevaClave456").andExpect(status().isBadRequest());
     }
 }

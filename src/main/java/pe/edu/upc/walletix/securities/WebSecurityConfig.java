@@ -61,7 +61,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/usuarios/web").permitAll()
                         // Libre: "¿Olvidaste tu contraseña?" (todavía no hay sesión)
-                        .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/confirmar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/verificar", "/recuperar-contrasena/confirmar").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // Todo lo demás necesita token
                         .anyRequest().authenticated()

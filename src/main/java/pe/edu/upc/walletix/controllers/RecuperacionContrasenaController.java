@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.upc.walletix.dtos.RestablecerContrasenaDTO;
 import pe.edu.upc.walletix.dtos.SolicitudRecuperacionDTO;
+import pe.edu.upc.walletix.dtos.VerificarCodigoDTO;
 import pe.edu.upc.walletix.i18n.Mensajes;
 import pe.edu.upc.walletix.servicesinterfaces.IRecuperacionContrasenaService;
 import pe.edu.upc.walletix.servicesinterfaces.IRecuperacionContrasenaService.Resultado;
@@ -31,11 +32,21 @@ public class RecuperacionContrasenaController {
         return ResponseEntity.ok(mensajes.get("recuperacion.enviada"));
     }
 
+    @Operation(summary = "Verificar el código recibido por correo (no lo gasta; los intentos fallidos sí cuentan)")
+    @PostMapping("/verificar")
+    public ResponseEntity<String> verificar(@RequestBody VerificarCodigoDTO dto) {
+        return responder(recuperacionService.verificar(dto.getCorreo(), dto.getCodigo()));
+    }
+
     @Operation(summary = "Restablecer la contraseña con el código recibido por correo")
     @PostMapping("/confirmar")
     public ResponseEntity<String> restablecer(@RequestBody RestablecerContrasenaDTO dto) {
-        Resultado resultado = recuperacionService.restablecer(dto.getCorreo(), dto.getCodigo(), dto.getContrasenaNueva());
+        return responder(recuperacionService.restablecer(dto.getCorreo(), dto.getCodigo(), dto.getContrasenaNueva()));
+    }
+
+    private ResponseEntity<String> responder(Resultado resultado) {
         return switch (resultado) {
+            case CODIGO_VALIDO -> ResponseEntity.ok(mensajes.get("codigo.recuperacion.valido"));
             case RESTABLECIDA -> ResponseEntity.ok(mensajes.get("contrasena.restablecida"));
             case CONTRASENA_CORTA -> ResponseEntity.badRequest().body(mensajes.get("nueva.contrasena.debe.tener.menos"));
             case CODIGO_INCORRECTO -> ResponseEntity.badRequest().body(mensajes.get("codigo.recuperacion.incorrecto"));
