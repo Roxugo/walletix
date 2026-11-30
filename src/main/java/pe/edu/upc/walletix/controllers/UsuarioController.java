@@ -42,6 +42,8 @@ public class UsuarioController {
     }
 
     // Validaciones comunes del registro y de la edición del perfil
+    public static final int EDAD_MINIMA = 18;
+
     private String validar(UsuarioDTO dto) {
         if (estaVacio(dto.getNombreUsuario())) {
             return mensajes.get("nombre.obligatorio");
@@ -56,6 +58,10 @@ public class UsuarioController {
         }
         if (dto.getFechaNacimientoUsuario().isAfter(LocalDate.now())) {
             return mensajes.get("fecha.nacimiento.no.puede.ser");
+        }
+        // Walletix es para mayores de edad (18 en Perú): quien cumple 18 hoy ya puede registrarse
+        if (dto.getFechaNacimientoUsuario().isAfter(LocalDate.now().minusYears(EDAD_MINIMA))) {
+            return mensajes.get("edad.minima.registro", EDAD_MINIMA);
         }
         if (String.valueOf(dto.getTelefonoUsuario()).length() != 9) {
             return mensajes.get("telefono.debe.tener.exactamente.9");
