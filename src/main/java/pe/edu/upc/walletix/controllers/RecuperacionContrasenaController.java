@@ -1,0 +1,45 @@
+package pe.edu.upc.walletix.controllers;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import pe.edu.upc.walletix.dtos.RestablecerContrasenaDTO;
+import pe.edu.upc.walletix.dtos.SolicitudRecuperacionDTO;
+import pe.edu.upc.walletix.i18n.Mensajes;
+import pe.edu.upc.walletix.servicesinterfaces.IRecuperacionContrasenaService;
+import pe.edu.upc.walletix.servicesinterfaces.IRecuperacionContrasenaService.Resultado;
+
+// US04: recuperar la contraseña sin iniciar sesión (rutas libres en WebSecurityConfig)
+@Tag(name = "Recuperación de contraseña", description = "Código de 6 dígitos por correo para restablecer la contraseña (US04)")
+@RestController
+@RequestMapping("/recuperar-contrasena")
+public class RecuperacionContrasenaController {
+    @Autowired
+    private IRecuperacionContrasenaService recuperacionService;
+    @Autowired
+    private Mensajes mensajes;
+
+    @Operation(summary = "Enviar un código de recuperación al correo (responde lo mismo aunque el correo no esté registrado)")
+    @PostMapping
+    public ResponseEntity<String> solicitar(@RequestBody SolicitudRecuperacionDTO dto) {
+        recuperacionService.solicitar(dto.getCorreo());
+        return ResponseEntity.ok(mensajes.get("recuperacion.enviada"));
+    }
+
+    @Operation(summary = "Restablecer la contraseña con el código recibido por correo")
+    @PostMapping("/confirmar")
+    public ResponseEntity<String> restablecer(@RequestBody RestablecerContrasenaDTO dto) {
+        Resultado resultado = recuperacionService.restablecer(dto.getCorreo(), dto.getCodigo(), dto.getContrasenaNueva());
+        return switch (resultado) {
+            case RESTABLECIDA -> ResponseEntity.ok(mensajes.get("contrasena.restablecida"));
+            case CONTRASENA_CORTA -> ResponseEntity.badRequest().body(mensajes.get("nueva.contrasena.debe.tener.menos"));
+            case CODIGO_INCORRECTO -> ResponseEntity.badRequest().body(mensajes.get("codigo.recuperacion.incorrecto"));
+            case CODIGO_INVALIDO -> ResponseEntity.badRequest().body(mensajes.get("codigo.recuperacion.invalido"));
+        };
+    }
+}
