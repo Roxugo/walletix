@@ -75,6 +75,9 @@ public class GastoController {
         return texto == null || texto.isBlank();
     }
 
+    // Métodos de pago permitidos (los mismos de la lista desplegable del frontend)
+    private static final List<String> METODOS_PAGO = List.of("efectivo", "tarjeta", "yape", "transferencia");
+
     private String validar(GastoDTO gastoDTO) {
         if (gastoDTO.getMontoGasto() == null || gastoDTO.getMontoGasto().compareTo(BigDecimal.ZERO) <= 0) {
             return mensajes.get("monto.debe.ser.mayor.cero");
@@ -100,6 +103,12 @@ public class GastoController {
         if (estaVacio(gastoDTO.getMetodoPagoGasto())) {
             return mensajes.get("metodo.pago.obligatorio");
         }
+        // Solo los métodos de la lista de la app (sin esto, desde Swagger se podía guardar cualquier texto)
+        String metodo = gastoDTO.getMetodoPagoGasto().trim().toLowerCase();
+        if (!METODOS_PAGO.contains(metodo)) {
+            return mensajes.get("metodo.pago.no.valido");
+        }
+        gastoDTO.setMetodoPagoGasto(metodo);
         return null;
     }
 

@@ -194,6 +194,10 @@ public class IngresoController {
         return dto;
     }
 
+    // Valores permitidos (los mismos de las listas desplegables del frontend)
+    private static final List<String> TIPOS_INGRESO = List.of("fijo", "variable");
+    private static final List<String> FRECUENCIAS = List.of("unica", "semanal", "quincenal", "mensual");
+
     private String validar(IngresoDto dto) {
         if (dto == null) return mensajes.get("requiere.informacion.ingreso");
         if (dto.getIdIngreso() < 0) return mensajes.get("id.ingreso.no.puede.ser");
@@ -209,7 +213,14 @@ public class IngresoController {
             return mensajes.get("fecha.anterior.al.permitido", String.valueOf(anioMinimo));
         }
         if (dto.getTipoIngreso() == null || dto.getTipoIngreso().isBlank()) return mensajes.get("requiere.tipo.ingreso");
+        // Solo los valores de la lista de la app (sin esto, desde Swagger se podía guardar cualquier texto)
+        String tipo = dto.getTipoIngreso().trim().toLowerCase();
+        if (!TIPOS_INGRESO.contains(tipo)) return mensajes.get("tipo.ingreso.no.valido");
+        dto.setTipoIngreso(tipo);
         if (dto.getFrecuencia() == null || dto.getFrecuencia().isBlank()) return mensajes.get("requiere.frecuencia");
+        String frecuencia = dto.getFrecuencia().trim().toLowerCase();
+        if (!FRECUENCIAS.contains(frecuencia)) return mensajes.get("frecuencia.no.valida");
+        dto.setFrecuencia(frecuencia);
         if (dto.getFuente() == null || dto.getFuente().isBlank()) return mensajes.get("requiere.fuente");
         if (dto.getIdUsuario() <= 0) return mensajes.get("requiere.id.usuario.valido");
         if (dto.getIdCategoria() <= 0) return mensajes.get("requiere.id.categoria.valido");

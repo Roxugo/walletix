@@ -118,6 +118,10 @@ public class UsuarioServiceImplement implements IUsuarioService {
             // Se busca antes de inactivar, por si el usuario se elimina a sí mismo
             Usuario eliminadoPor = usuarioQueRealizaLaAccion(usuario);
             usuario.setEstadoUsuario(0); // Inactivar usuario (Soft delete con 0)
+            // Libera el correo y el teléfono (son únicos): así la persona puede volver a registrarse con ellos.
+            // El teléfono negativo nunca choca con uno real (los reales tienen 9 dígitos).
+            usuario.setCorreoUsuario("eliminado." + id + "@walletix.invalid");
+            usuario.setTelefonoUsuario(-id);
             usuarioRepository.save(usuario); // Guardar cambio
 
             // Borrado lógico en cascada: sus datos dejan de aparecer junto con él
